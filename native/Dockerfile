@@ -50,7 +50,11 @@ RUN set -eux; \
     done
 
 COPY scripts/install-cores.py /opt/ci-scripts/install-cores.py
+COPY --chmod=755 scripts/ci-setup-asset.sh /usr/local/bin/ci-setup-asset
 COPY ${CORES_FILE} /tmp/cores.yml
+
+# The CI workspace is owned by the runner user while jobs run as root
+RUN git config --system --add safe.directory '*'
 
 RUN python /opt/ci-scripts/install-cores.py /tmp/cores.yml /opt/arduino/installed-cores.txt \
     && rm -rf "${ARDUINO_DIRECTORIES_DATA}/staging" /tmp/cores.yml
