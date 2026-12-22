@@ -1,0 +1,13 @@
+# Arduino cores preinstalled in the image (override with --build-arg CORES_FILE=<path in build context>).
+# `version` is optional; when omitted the latest version published in the index is installed.
+# The `renovate:` comments let Renovate open PRs when a new core release is published.
+cores:
+  - id: infineon:psoc6
+    version: 1.1.0 # renovate: datasource=github-releases depName=Infineon/arduino-core-psoc6
+    index_url: https://github.com/Infineon/arduino-core-psoc6/releases/latest/download/package_psoc6_index.json
+  - id: infineon:xmc
+    version: 4.1.1 # renovate: datasource=github-releases depName=Infineon/XMC-for-Arduino
+    index_url: https://github.com/Infineon/XMC-for-Arduino/releases/latest/download/package_xmc_index.json
+  - id: infineon:zephyr
+    version: 0.2.0 # renovate: datasource=github-releases depName=Infineon/ArduinoCore-zephyr
+    index_url: https://github.com/Infineon/ArduinoCore-zephyr/releases/latest/download/package_zephyr_infineon_index.json
