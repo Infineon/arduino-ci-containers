@@ -1,0 +1,23 @@
+name: Renovate
+
+# Self-hosted Renovate. Not needed if the Mend Renovate GitHub App is installed on this repository.
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    steps:
+      # A PAT/App token is required (not GITHUB_TOKEN) so Renovate PRs trigger the PR check workflow.
+      - uses: renovatebot/github-action@v48
+        with:
+          token: ${{ secrets.RENOVATE_TOKEN }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_REQUIRE_CONFIG: required
