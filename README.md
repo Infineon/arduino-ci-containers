@@ -32,8 +32,9 @@ following the format of [`native/cores.yml`](native/cores.yml). Each core's `ver
 - `arduino-cli` data and user directories are fixed through `ARDUINO_DIRECTORIES_DATA=/opt/arduino/data` and
   `ARDUINO_DIRECTORIES_USER=/opt/arduino/user`, so the baked cores are found even when a CI runner overrides `$HOME`
   (GitHub Actions container jobs set `HOME=/github/home`).
-- To test a core from a PR checkout, link it over the preinstalled core. It then reuses the preinstalled toolchains:
-  `ln -sfn "$GITHUB_WORKSPACE" "$ARDUINO_DIRECTORIES_USER/hardware/infineon/psoc6"`.
+- `ci-setup-asset <fqbn> [link|package] [package-dir]` makes the core or library checked out in the current directory the
+  one `arduino-cli` builds with (see [Test the PR sources](#2-test-the-pr-sources)).
+- Git accepts any repository (`safe.directory`), as CI workspaces are not owned by the container's root user.
 - Python tools live in the venv `/opt/venv` (first on `PATH`).
 - `arduino-devops` scripts (`arduino-ci.py`, `arduino-packager.py`, ...) are on `PATH`; the repository is in `/opt/arduino-devops`.
 - `/opt/arduino/installed-cores.txt` lists the core versions baked into the image.
@@ -64,8 +65,9 @@ upstream release -> Renovate PR (this repo) -> PR check (build + smoke tests) ->
    [`renovate.yml`](.github/workflows/renovate.yml) workflow (and delete it if the app is used). The workflow needs a
    `RENOVATE_TOKEN` secret (PAT or GitHub App token with `contents`, `pull requests` and `workflows` write access).
    `GITHUB_TOKEN` is not enough: PRs it opens do not trigger the PR check.
-2. **release-please**: optionally add a `RELEASE_PLEASE_TOKEN` secret (PAT or App token) so the release PR also gets the PR check.
-   Allow Actions to create pull requests in *Settings > Actions > General*.
+2. **release-please**: add a `RELEASE_PLEASE_TOKEN` secret (PAT or App token with `contents`, `pull requests` and
+   `workflows` write access). The release PR updates the default image tag in the reusable workflows, which
+   `GITHUB_TOKEN` is not allowed to push. Allow Actions to create pull requests in *Settings > Actions > General*.
 3. **Branch protection on `main`**: require the `build-native` status check from the *PR check* workflow and the
    `commitlint` check. Without them, Renovate auto-merge does not wait for the build and invalid commit messages can
    merge.
@@ -76,6 +78,8 @@ upstream release -> Renovate PR (this repo) -> PR check (build + smoke tests) ->
 6. **Local commit linting**: install the `pre-commit` CLI (for example, `pipx install pre-commit`), run `npm ci`, then
    `pre-commit install --hook-type commit-msg` in each clone. The hook rejects messages that do not follow the same
    Conventional Commits rules as the *Commit lint* workflow.
+7. **Workflow access**: while this repository is private, allow other repositories to call its workflows in
+   *Settings > Actions > General > Access*. Public repositories cannot call workflows of a private repository.
 
 ### Day-to-day
 
@@ -86,7 +90,7 @@ upstream release -> Renovate PR (this repo) -> PR check (build + smoke tests) ->
   | :--- | :--- | :--- |
   | Tool or core bump, bug fix | `fix:` | patch |
   | New tool, new default core, new feature | `feat:` | minor |
-  | Changed paths or env vars, removed tool, removed default core | `feat!:` | major |
+  | Changed paths or env vars, removed tool, removed default core, removed or renamed workflow input | `feat!:` | major |
 
 - The *Commit lint* workflow checks every pull request commit with `commitlint` and the Conventional Commits rules.
 - **Dependency bumps** arrive as Renovate PRs. Patch and minor ones merge themselves when the PR check is green; review
@@ -109,10 +113,69 @@ upstream release -> Renovate PR (this repo) -> PR check (build + smoke tests) ->
 | :--- | :--- |
 | Renovate PRs have no checks running | Renovate runs with `GITHUB_TOKEN` instead of `RENOVATE_TOKEN` or the App |
 | Renovate PRs never auto-merge | `build-native` is not a required status check, or the PR is a major bump |
-| Release PR is not created | No `feat:`/`fix:` commits since the last release, or commits are not Conventional Commits |
+| Release PR is not created | No `feat:`/`fix:` commits since the last release, commits are not Conventional Commits, or `RELEASE_PLEASE_TOKEN` is missing or lacks `workflows` write access |
 | Image not published after merging the release PR | The `publish-native` job in the *Release* workflow failed; check the `packages: write` permission |
 
+## Reusable workflows
+
+Container-based replacements for the [`arduino-devops`](https://github.com/Infineon/arduino-devops) workflows of the same
+name, for Arduino cores and libraries:
+
+| Workflow | What it does |
+| :--- | :--- |
+| [`compile-examples.yml`](.github/workflows/compile-examples.yml) | Compiles the sketches for every board in the CI matrix |
+| [`test-on-target.yml`](.github/workflows/test-on-target.yml) | Runs the `ottu` test plan for every board on a self-hosted runner with the boards connected |
+
+```yaml
+jobs:
+  compile-examples:
+    uses: Infineon/arduino-ci-containers/.github/workflows/compile-examples.yml@v1.1.0
+    with:
+      core-setup-script: bash ./tools/dev-setup.sh                            # cores only
+      ci-setup-script: git submodule update --init extras/arduino-examples
+
+  test-on-target:
+    needs: compile-examples
+    uses: Infineon/arduino-ci-containers/.github/workflows/test-on-target.yml@v1.0.0
+    with:
+      runner-group: <runner group>
+```
+
+The version after `@` also selects the image: each release of a workflow defaults to the image of the same version.
+
+| Input | Workflows | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `runner-group` | on-target | required | Group of self-hosted runners with the boards connected |
+| `runner` | compile | `ubuntu-latest` | Linux runner with Docker |
+| `image` | both | image of the same release | Container image, on `ghcr.io` |
+| `core-under-test` | both | compile: `package`, on-target: `link` | Cores only, see below |
+| `core-setup-script` | both | | Prepares the core sources, for example submodules |
+| `ci-setup-script` | both | | Runs before compiling or testing |
+| `plan` | on-target | `tests/plan.yml` | `ottu` test plan |
+| `dev-list` | on-target | `tests/<hostname>-devs.yml` | `ottu` device list of the runner |
+
+The scripts run inside the container, which has no `sudo`.
+
+**Cores.** `package` builds the release package with `arduino-packager.py` and installs it, so it also checks what the
+package contains and which tool versions its index template requests. `link` compiles the checkout with the toolchains
+preinstalled in the image: nothing is downloaded, but tool version changes in the PR are not tested.
+
+**Libraries.** The boards of preinstalled cores use the core version pinned in the image. Other cores of the CI matrix are
+installed during the job.
+
+**Repository requirements.** The same as for `arduino-devops`: `ci-matrix-config.yml` (optional for libraries) and, for
+cores, the `package/` directory. On-target tests also need the `ottu` project configuration, plan and device list.
+
+**On-target runners.** A Linux runner with Docker, in the given runner group, with the labels `self-hosted`, `linux` and
+`hostname:<hostname>`. The test container is privileged and sees the host `/dev`, so do not run it for untrusted pull
+requests. The workflow does not lock the boards: use one runner per host.
+
+**Differences from `arduino-devops`.** Linux only (no Windows or macOS compile for cores). `os` is replaced by `runner`,
+and `called-ref` by `image`.
+
 ## Using the image in a consumer repository
+
+To write your own jobs instead of calling the reusable workflows:
 
 ### 1. Run your jobs in the container
 
@@ -124,8 +187,8 @@ jobs:
     runs-on: [self-hosted, hil]
     container:
       image: ghcr.io/<owner>/arduino-ci-native:1.0.0
-      # Only needed for on-target (HIL) jobs: pass the USB probes through
-      options: --privileged -v /dev/bus/usb:/dev/bus/usb
+      # Only needed for on-target (HIL) jobs: pass the USB probes and serial ports through, including re-enumerated ones
+      options: --privileged -v /dev:/dev
     steps:
       - uses: actions/checkout@v7
       - run: arduino-cli core list
@@ -134,18 +197,18 @@ jobs:
 The Arduino cores, `arduino-cli`, `ottu` and the `arduino-devops` scripts (`arduino-ci.py`, ...) are already available.
 For private packages, add `credentials: { username: ${{ github.actor }}, password: ${{ secrets.GITHUB_TOKEN }} }` under `container:`.
 
-### 2. Test the PR sources of a core
+### 2. Test the PR sources
 
-To test the core in the PR instead of the released one, link the checkout over the preinstalled core. It keeps using the
-preinstalled compiler and OpenOCD, so nothing is downloaded:
+To test the core or library in the PR instead of the released one, run `ci-setup-asset` from the checkout:
 
 ```yaml
-- name: Link PR sources over the preinstalled core
-  run: |
-    mkdir -p "$ARDUINO_DIRECTORIES_USER/hardware/infineon"
-    ln -sfn "$GITHUB_WORKSPACE" "$ARDUINO_DIRECTORIES_USER/hardware/infineon/psoc6"   # or xmc, zephyr
-    arduino-cli core list
+- name: Set up the PR sources
+  run: ci-setup-asset infineon:psoc6:cy8ckit_062s2_ai
 ```
+
+For a core, it removes the preinstalled release and links the checkout in the sketchbook, keeping the preinstalled
+compiler and OpenOCD. Linking alone is not enough: the preinstalled release takes precedence, and the PR sources would be
+silently ignored.
 
 ### 3. Serialize access to the hardware
 
@@ -160,7 +223,8 @@ concurrency:
 ### 4. Keep the image up to date (optional, recommended)
 
 Consumers own their update automation. With Renovate, the built-in `github-actions` manager detects the
-`container.image` tag, so a minimal `renovate.json` in the consumer repo is enough:
+`container.image` tag and the `@<version>` of the reusable workflows, so a minimal `renovate.json` in the consumer repo is
+enough (for the reusable workflows, match the package name `Infineon/arduino-ci-containers`):
 
 ```json
 {
