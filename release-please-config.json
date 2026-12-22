@@ -4,7 +4,11 @@
   "include-component-in-tag": false,
   "packages": {
     ".": {
-      "changelog-path": "CHANGELOG.md"
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        { "type": "generic", "path": ".github/workflows/compile-examples.yml" },
+        { "type": "generic", "path": ".github/workflows/test-on-target.yml" }
+      ]
     }
   }
 }
