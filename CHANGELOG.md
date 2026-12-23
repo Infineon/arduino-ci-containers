@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/Infineon/arduino-ci-containers/compare/v1.1.0...v1.1.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **native:** do not depend on unneeded indexes when setting up assets ([b3b0c3c](https://github.com/Infineon/arduino-ci-containers/commit/b3b0c3c3e8949d3a6bf08639c0ede86cfaded2ca))
+
 ## [1.1.0](https://github.com/Infineon/arduino-ci-containers/compare/v1.0.0...v1.1.0) (2026-12-22)
 
 
