@@ -157,8 +157,9 @@ The version after `@` also selects the image: each release of a workflow default
 The scripts run inside the container, which has no `sudo`.
 
 **Cores.** `package` builds the release package with `arduino-packager.py` and installs it, so it also checks what the
-package contains and which tool versions its index template requests. `link` compiles the checkout with the toolchains
-preinstalled in the image: nothing is downloaded, but tool version changes in the PR are not tested.
+package contains and which tool versions its index template requests. Tool versions preinstalled in the image are reused,
+so their download URLs and checksums are not checked. `link` compiles the checkout with the toolchains preinstalled in the
+image: no toolchain is downloaded, but tool version changes in the PR are not tested.
 
 **Libraries.** The boards of preinstalled cores use the core version pinned in the image. Other cores of the CI matrix are
 installed during the job.
@@ -209,6 +210,9 @@ To test the core or library in the PR instead of the released one, run `ci-setup
 For a core, it removes the preinstalled release and links the checkout in the sketchbook, keeping the preinstalled
 compiler and OpenOCD. Linking alone is not enough: the preinstalled release takes precedence, and the PR sources would be
 silently ignored.
+
+`ci-setup-asset` also removes all the board manager URLs from the `arduino-cli` configuration, so that an unreachable
+index cannot fail the job. Libraries declare the URLs of their third-party cores in `ci-matrix-config.yml`.
 
 ### 3. Serialize access to the hardware
 

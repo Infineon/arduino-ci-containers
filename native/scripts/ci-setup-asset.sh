@@ -17,9 +17,15 @@ IFS=: read -r vendor arch _ <<< "${fqbn}"
 platform_dir="${ARDUINO_DIRECTORIES_DATA}/packages/${vendor}/hardware/${arch}"
 asset_type=$(arduino-release.py info asset-type)
 
+# `core update-index` fails if any registered index cannot be downloaded. The image registers all the
+# preinstalled cores, but the install commands below pass the URLs they need.
+arduino-cli config delete board_manager.additional_urls
+
 if [ "${asset_type}" = "core" ]; then
     case "${mode}" in
         package)
+            # Keeps the preinstalled toolchains, so only changed tool versions are downloaded
+            rm -rf "${platform_dir}"
             pckg-install-local.py --pckg-dir "${package_dir}"
             ;;
         link)
