@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # A PAT/App token is required (not GITHUB_TOKEN) so Renovate PRs trigger the PR check workflow.
-      - uses: renovatebot/github-action@v48
+      - uses: renovatebot/github-action@v48.0.4
         with:
           token: ${{ secrets.RENOVATE_TOKEN }}
         env:
