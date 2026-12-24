@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 
 # renovate: datasource=github-releases depName=arduino/arduino-cli extractVersion=^v(?<version>.+)$
 ARG ARDUINO_CLI_VERSION=1.6.1
