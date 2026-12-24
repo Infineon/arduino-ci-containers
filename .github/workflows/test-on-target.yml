@@ -103,7 +103,6 @@ jobs:
         if: ${{ steps.asset_info.outputs.asset_type == 'core' && inputs.core-under-test == 'package' }}
         uses: actions/upload-artifact@v7
         with:
-          # Differs from the compile-examples artifact, so that both workflows can run in one caller workflow
           name: arduino-core-package-on-target
           path: |
             build/*.zip

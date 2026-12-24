@@ -65,7 +65,7 @@ upstream release -> Renovate PR (this repo) -> PR check (build + smoke tests) ->
    `RENOVATE_TOKEN` secret (PAT or GitHub App token with `contents`, `pull requests` and `workflows` write access).
    `GITHUB_TOKEN` is not enough: PRs it opens do not trigger the PR check.
 2. **release-please**: add a `RELEASE_PLEASE_TOKEN` secret (PAT or App token with `contents`, `pull requests` and
-   `workflows` write access). The release PR updates the default image tag in the reusable workflows, which
+   `workflows` write access). The release PR updates the default image tag in the reusable workflow, which
    `GITHUB_TOKEN` is not allowed to push. Allow Actions to create pull requests in *Settings > Actions > General*.
 3. **Branch protection on `main`**: require the `build-native` status check from the *PR check* workflow and the
    `commitlint` check. Without them, Renovate auto-merge does not wait for the build and invalid commit messages can
@@ -115,43 +115,32 @@ upstream release -> Renovate PR (this repo) -> PR check (build + smoke tests) ->
 | Release PR is not created | No `feat:`/`fix:` commits since the last release, commits are not Conventional Commits, or `RELEASE_PLEASE_TOKEN` is missing or lacks `workflows` write access |
 | Image not published after merging the release PR | The `publish-native` job in the *Release* workflow failed; check the `packages: write` permission |
 
-## Reusable workflows
+## Reusable workflow
 
-Container-based replacements for the [`arduino-devops`](https://github.com/Infineon/arduino-devops) workflows of the same
-name, for Arduino cores and libraries:
-
-| Workflow | What it does |
-| :--- | :--- |
-| [`compile-examples.yml`](.github/workflows/compile-examples.yml) | Compiles the sketches for every board in the CI matrix |
-| [`test-on-target.yml`](.github/workflows/test-on-target.yml) | Runs the `ottu` test plan for every board on a self-hosted runner with the boards connected |
+[`test-on-target.yml`](.github/workflows/test-on-target.yml) runs the `ottu` test plan of an Arduino core or library for
+every board on a self-hosted runner with the boards connected.
 
 ```yaml
 jobs:
-  compile-examples:
-    uses: Infineon/arduino-ci-containers/.github/workflows/compile-examples.yml@v1.1.0
-    with:
-      core-setup-script: bash ./tools/dev-setup.sh                            # cores only
-      ci-setup-script: git submodule update --init extras/arduino-examples
-
   test-on-target:
-    needs: compile-examples
-    uses: Infineon/arduino-ci-containers/.github/workflows/test-on-target.yml@v1.0.0
+    uses: Infineon/arduino-ci-containers/.github/workflows/test-on-target.yml@v1.1.1
     with:
       runner-group: <runner group>
+      core-setup-script: bash ./tools/dev-setup.sh                            # cores only
+      ci-setup-script: git submodule update --init extras/arduino-examples
 ```
 
-The version after `@` also selects the image: each release of a workflow defaults to the image of the same version.
+The version after `@` also selects the image: each release of the workflow defaults to the image of the same version.
 
-| Input | Workflows | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `runner-group` | on-target | required | Group of self-hosted runners with the boards connected |
-| `runner` | compile | `ubuntu-latest` | Linux runner with Docker |
-| `image` | both | image of the same release | Container image, on `ghcr.io` |
-| `core-under-test` | both | compile: `package`, on-target: `link` | Cores only, see below |
-| `core-setup-script` | both | | Prepares the core sources, for example submodules |
-| `ci-setup-script` | both | | Runs before compiling or testing |
-| `plan` | on-target | `tests/plan.yml` | `ottu` test plan |
-| `dev-list` | on-target | `tests/<hostname>-devs.yml` | `ottu` device list of the runner |
+| Input | Default | Description |
+| :--- | :--- | :--- |
+| `runner-group` | required | Group of self-hosted runners with the boards connected |
+| `image` | image of the same release | Container image, on `ghcr.io` |
+| `core-under-test` | `link` | Cores only, see below |
+| `core-setup-script` | | Prepares the core sources, for example submodules |
+| `ci-setup-script` | | Runs before testing |
+| `plan` | `tests/plan.yml` | `ottu` test plan |
+| `dev-list` | `tests/<hostname>-devs.yml` | `ottu` device list of the runner |
 
 The scripts run inside the container, which has no `sudo`.
 
@@ -163,19 +152,16 @@ image: no toolchain is downloaded, but tool version changes in the PR are not te
 **Libraries.** The boards of preinstalled cores use the core version pinned in the image. Other cores of the CI matrix are
 installed during the job.
 
-**Repository requirements.** The same as for `arduino-devops`: `ci-matrix-config.yml` (optional for libraries) and, for
-cores, the `package/` directory. On-target tests also need the `ottu` project configuration, plan and device list.
+**Repository requirements.** `ci-matrix-config.yml` (optional for libraries) and, for cores, the `package/` directory.
+On-target tests also need the `ottu` project configuration, plan and device list.
 
 **On-target runners.** A Linux runner with Docker, in the given runner group, with the labels `self-hosted`, `linux` and
 `hostname:<hostname>`. The test container is privileged and sees the host `/dev`, so do not run it for untrusted pull
 requests. The workflow does not lock the boards: use one runner per host.
 
-**Differences from `arduino-devops`.** Linux only (no Windows or macOS compile for cores). `os` is replaced by `runner`,
-and `called-ref` by `image`.
-
 ## Using the image in a consumer repository
 
-To write your own jobs instead of calling the reusable workflows:
+To write your own jobs instead of calling the reusable workflow:
 
 ### 1. Run your jobs in the container
 
@@ -226,8 +212,8 @@ concurrency:
 ### 4. Keep the image up to date (optional, recommended)
 
 Consumers own their update automation. With Renovate, the built-in `github-actions` manager detects the
-`container.image` tag and the `@<version>` of the reusable workflows, so a minimal `renovate.json` in the consumer repo is
-enough (for the reusable workflows, match the package name `Infineon/arduino-ci-containers`):
+`container.image` tag and the `@<version>` of the reusable workflow, so a minimal `renovate.json` in the consumer repo is
+enough (for the reusable workflow, match the package name `Infineon/arduino-ci-containers`):
 
 ```json
 {
