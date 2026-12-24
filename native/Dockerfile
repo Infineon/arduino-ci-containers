@@ -4,7 +4,7 @@ FROM ubuntu:24.04
 # renovate: datasource=github-releases depName=arduino/arduino-cli extractVersion=^v(?<version>.+)$
 ARG ARDUINO_CLI_VERSION=1.6.1
 # renovate: datasource=github-tags depName=Infineon/arduino-devops
-ARG ARDUINO_DEVOPS_REF=0.17.1
+ARG ARDUINO_DEVOPS_REF=0.17.2
 # renovate: datasource=pypi depName=ottu
 ARG OTTU_VERSION=0.5.2
 # renovate: datasource=github-releases depName=Infineon/arduino-ottu-target
