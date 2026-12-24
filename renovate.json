@@ -28,6 +28,11 @@
       "semanticCommitType": "feat"
     },
     {
+      "description": "OttU package updates must be release-worthy patch changes",
+      "matchPackageNames": ["ottu"],
+      "semanticCommitType": "fix"
+    },
+    {
       "description": "Auto-merge patch and minor bumps once the PR check passes; majors need a human",
       "matchUpdateTypes": ["patch", "minor", "digest"],
       "automerge": true
