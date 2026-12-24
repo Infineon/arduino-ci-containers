@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1](https://github.com/Infineon/arduino-ci-containers/compare/v1.2.0...v1.2.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **deps:** ensure ottu updates trigger patch release ([e40edba](https://github.com/Infineon/arduino-ci-containers/commit/e40edbaad8a538594666868562696e1d038b099f))
+* **deps:** keep ottu rule formatting consistent ([80a2683](https://github.com/Infineon/arduino-ci-containers/commit/80a26830c809e755f34e18922b40fb36c1f47b45))
+
 ## [1.2.0](https://github.com/Infineon/arduino-ci-containers/compare/v1.1.1...v1.2.0) (2026-12-24)
 
 
