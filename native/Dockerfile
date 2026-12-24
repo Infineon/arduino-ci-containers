@@ -16,7 +16,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ca-certificates curl git libusb-1.0-0 python3 python3-venv udev \
+        bzip2 ca-certificates curl git jq libusb-1.0-0 python3 python3-venv udev zstd \
     && rm -rf /var/lib/apt/lists/*
 
 RUN set -eux; \
