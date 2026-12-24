@@ -141,6 +141,7 @@ The version after `@` also selects the image: each release of the workflow defau
 | `ci-setup-script` | | Runs before testing |
 | `plan` | `tests/plan.yml` | `ottu` test plan |
 | `dev-list` | `tests/<hostname>-devs.yml` | `ottu` device list of the runner |
+| `retries` | `2` | Additional attempts for a test that fails or errors (`ottu run --retries`) |
 
 The scripts run inside the container, which has no `sudo`.
 
