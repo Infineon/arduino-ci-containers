@@ -17,6 +17,11 @@ on:
         type: string
         default: 'tests/plan.yml'
         description: 'Path to the ottu test plan'
+      retries:
+        required: false
+        type: number
+        default: 2
+        description: 'Additional attempts for a test that fails or errors. 0 disables retries.'
       dev-list:
         required: false
         type: string
@@ -173,13 +178,15 @@ jobs:
           FQBN: ${{ matrix.fqbn }}
           PLAN: ${{ inputs.plan }}
           DEV_LIST: ${{ inputs.dev-list || format('tests/{0}-devs.yml', needs.runner-info.outputs.hostname) }}
+          RETRIES: ${{ inputs.retries }}
           # Keep colors but disable rich's live redraws, which show as one log line per spinner frame
           TTY_COMPATIBLE: "1"
           TTY_INTERACTIVE: "0"
           TERM: xterm-256color
         run: |
           # Strip the hide/show cursor escape codes that rich emits, which GitHub renders as "25l" / "25h"
-          ottu run --device name="${FQBN}" --plan "${PLAN}" --dev-list "${DEV_LIST}" 2>&1 | sed -u 's/\x1b\[?25[lh]//g'
+          ottu run --device name="${FQBN}" --plan "${PLAN}" --dev-list "${DEV_LIST}" --retries "${RETRIES}" 2>&1 \
+            | sed -u 's/\x1b\[?25[lh]//g'
 
       # The container runs as root, which would break the next job on the self-hosted runner
       - name: Restore workspace ownership
