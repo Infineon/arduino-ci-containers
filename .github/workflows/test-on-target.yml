@@ -10,7 +10,7 @@ on:
       image:
         required: false
         type: string
-        default: 'ghcr.io/infineon/arduino-ci-native:1.1.1' # x-release-please-version
+        default: 'ghcr.io/infineon/arduino-ci-native:1.2.0' # x-release-please-version
         description: 'Container image to run in. Defaults to the image released together with this workflow.'
       plan:
         required: false

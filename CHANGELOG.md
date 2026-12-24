@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.0](https://github.com/Infineon/arduino-ci-containers/compare/v1.1.1...v1.2.0) (2026-12-24)
+
+
+### Features
+
+* **native:** add bzip2, jq and zstd ([099a6ba](https://github.com/Infineon/arduino-ci-containers/commit/099a6ba8f4dc5e1001c7ce78d1fae882777f1957))
+* **workflows:** remove the compile-examples workflow ([3a8e855](https://github.com/Infineon/arduino-ci-containers/commit/3a8e855561ab52ac0c9756003d05022832087c9f))
+* **workflows:** retry failed on-target tests ([8fd12a7](https://github.com/Infineon/arduino-ci-containers/commit/8fd12a75207dca5e183246cac591078eb0ed56cd))
+
 ## [1.1.1](https://github.com/Infineon/arduino-ci-containers/compare/v1.1.0...v1.1.1) (2026-12-23)
 
 
