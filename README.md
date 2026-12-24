@@ -5,7 +5,6 @@ CI container images for Infineon Arduino repositories.
 | Directory | Image | Contents |
 | :--- | :--- | :--- |
 | [`native/`](native/) | `arduino-ci-native` | `arduino-cli`, Python + pip, [`ottu`](https://pypi.org/project/ottu/), [`ottu-target`](https://github.com/Infineon/arduino-ottu-target) Arduino library, [`arduino-devops`](https://github.com/Infineon/arduino-devops) scripts, and the preinstalled Arduino cores (released packages) |
-| `zephyr/` | `arduino-ci-zephyr` | Planned: `FROM arduino-ci-native` plus `west` and the Zephyr SDK build environment |
 
 ## Build `native`
 
