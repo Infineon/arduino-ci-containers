@@ -28,7 +28,7 @@
       "semanticCommitType": "feat"
     },
     {
-      "description": "OttU package updates must be release-worthy patch changes",
+      "description": "ottu package updates must be release-worthy patch changes",
       "matchPackageNames": ["ottu"],
       "semanticCommitType": "fix"
     },
